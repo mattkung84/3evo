@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Match-3 RPG Evolution Prototype</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+  <div class="game-wrapper">
+    <!-- Compact Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="game-title">Match‑3 RPG</div>
+        <div class="game-sub">Drag within time · Match 3+ · Roguelike evolutions</div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="startBtn" class="primary-btn" type="button" aria-label="Start or restart the game">
+          ▶ Start
+        </button>
+
+        <details class="legend-fold" aria-label="Tile legend">
+          <summary class="ghost-btn" aria-label="Open legend">Legend</summary>
+          <div class="legend compact" role="group" aria-label="Tile effects legend">
+            <div class="legend-item">
+              <span class="legend-tile tile color-0"><span class="legend-icon" data-color="0"></span></span>
+              <span class="legend-text"><strong>Red</strong> Bite</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-tile tile color-1"><span class="legend-icon" data-color="1"></span></span>
+              <span class="legend-text"><strong>Blue</strong> Tail</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-tile tile color-3"><span class="legend-icon" data-color="3"></span></span>
+              <span class="legend-text"><strong>Yellow</strong> Claw</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-tile tile color-2"><span class="legend-icon" data-color="2"></span></span>
+              <span class="legend-text"><strong>Green</strong> Food</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-tile tile color-4"><span class="legend-icon" data-color="4"></span></span>
+              <span class="legend-text"><strong>Purple</strong> Defend</span>
+            </div>
+          </div>
+        </details>
+
+        <details class="help-fold">
+          <summary class="ghost-btn" aria-label="Open help">Help</summary>
+          <div class="help-card">
+            <p class="help-line">
+              Hold a tile and drag. Release to resolve matches (3+).
+              Enemy counter-attacks each move — use Defend (Purple).
+            </p>
+            <p class="help-line small">
+              Tip: Press <kbd>Esc</kbd> to revert your current drag.
+            </p>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <!-- Status row (includes Era + Event) -->
+    <section class="status-bar" aria-label="Run status">
+      <div>Era: <span id="eraName">—</span> <span id="eraRange" class="muted"></span></div>
+      <div>Event: <span id="eraEvent">—</span></div>
+      <div>Time: <span id="timeLeft">0.0</span>s</div>
+      <div>Combo: <span id="lastCombo">0</span></div>
+      <div>Moves: <span id="totalMoves">0</span></div>
+    </section>
+
+    <main>
+      <div id="board" class="board" aria-label="Match-3 board"></div>
+
+      <aside class="rpg-panel" aria-label="RPG panel">
+        <section class="panel-block">
+          <h2>Your Creature</h2>
+
+          <div class="portrait-row">
+            <div class="portrait">
+              <img id="playerPortrait" alt="Creature portrait" />
+              <div class="portrait-fallback" id="playerPortraitFallback">?</div>
+            </div>
+
+            <div class="special-wrap">
+              <button id="specialBtn" class="special-btn" type="button" aria-label="Use special attack" disabled>
+                <span id="specialIcon" class="special-icon"></span>
+                <span class="special-btn-text">
+                  <span id="specialName">Special</span>
+                  <span id="specialDesc" class="special-desc">Charge by clearing your affinity colour.</span>
+                </span>
+              </button>
+
+              <div class="bar special-bar" aria-hidden="true">
+                <div class="bar-fill special-fill" id="specialFill"></div>
+              </div>
+
+              <div class="special-meter" aria-label="Special charge meter">
+                <span id="specialMeterText">0 / 18</span>
+                <span class="special-affinity" id="specialAffinityText">Affinity: —</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="playerName" class="name-line">Trilobite (Lv.1)</div>
+          <div class="credit-line" id="playerCredit"></div>
+
+          <div class="label-row">
+            <span>HP</span><span id="playerHpText">50 / 50</span>
+          </div>
+          <div class="bar hp-bar"><div class="bar-fill hp-fill" id="playerHpFill"></div></div>
+
+          <div class="label-row">
+            <span>Shield</span><span id="playerShieldText">0</span>
+          </div>
+          <div class="bar shield-bar"><div class="bar-fill shield-fill" id="playerShieldFill"></div></div>
+
+          <div class="label-row">
+            <span>Level</span><span id="playerLevel">1</span>
+          </div>
+
+          <div class="label-row">
+            <span>XP</span><span id="playerXpText">0 / 40</span>
+          </div>
+          <div class="bar xp-bar"><div class="bar-fill xp-fill" id="playerXpFill"></div></div>
+
+          <div class="label-row">
+            <span>Attack</span><span id="playerAttack">5</span>
+          </div>
+
+          <div class="mini">
+            <div class="mini-row"><span>Branch</span><span id="playerPath">—</span></div>
+            <div class="mini-row"><span>Style</span><span id="playerStyle">Balanced</span></div>
+          </div>
+
+          <div class="perk-box" aria-label="Perks">
+            <div class="perk-head">Perks</div>
+            <div id="perkList" class="perk-list">—</div>
+          </div>
+        </section>
+
+        <section class="panel-block">
+          <h2>Enemy</h2>
+
+          <!-- Enemy portrait row -->
+          <div class="enemy-row">
+            <div class="enemy-portrait">
+              <img id="enemyPortrait" alt="Enemy portrait" />
+              <div class="portrait-fallback" id="enemyPortraitFallback">?</div>
+            </div>
+            <div class="enemy-meta">
+              <div id="enemyName" class="name-line">Slime Lv.1</div>
+              <div class="credit-line" id="enemyCredit"></div>
+            </div>
+          </div>
+
+          <div class="label-row">
+            <span>HP</span><span id="enemyHpText">30 / 30</span>
+          </div>
+          <div class="bar hp-bar enemy"><div class="bar-fill hp-fill" id="enemyHpFill"></div></div>
+
+          <div class="label-row">
+            <span>Battle</span><span id="battleNumber">1</span>
+          </div>
+        </section>
+
+        <section class="panel-block log-block">
+          <h2>Battle Log</h2>
+          <div id="battleLog" class="log">Drag tiles to attack enemies and evolve your creature!</div>
+        </section>
+      </aside>
+    </main>
+
+    <footer>
+      <p class="footer-small">
+        Creature/enemy images (when available) are loaded from Wikimedia Commons via their file pages / file paths; licenses vary per file.
+      </p>
+    </footer>
+  </div>
+
+  <!-- Evolution / Roguelike modal -->
+  <div id="evoOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Evolution choice">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title">Level Up — Choose a Card</div>
+        <div class="modal-sub" id="evoSub">Pick 1 of 3 cards (Evolve / Perk / Mutation). Choices shape your build.</div>
+      </div>
+      <div id="evoChoices" class="choices"></div>
+      <div class="modal-foot">
+        <div class="smallnote">
+          Rule: Evolves only from your current node’s next forms (no going backward). Perks/Mutations are global.
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
